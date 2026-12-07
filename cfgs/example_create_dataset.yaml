@@ -23,6 +23,7 @@ randomize: False
 labels: "/path/to/.csv"
 
 # Path to the directory of wav files.
+# Will read all wav files within all sub-dirs of the given dir.
 wav_dir: "/path/to/wavs/"
 
 # Path to desired output directory where segments and metadata will be created.
