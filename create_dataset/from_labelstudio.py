@@ -6,15 +6,13 @@ Usage:
         -class_list /path/.txt -creation_metadata /path/.csv
 """
 import argparse
-import random
-from pydub import AudioSegment
-import math
 import json
-import pandas as pd
-from pathlib import Path
-from create_segments import create_segments
-from whoot import expand_window
+import math
 import os
+from pathlib import Path
+
+import pandas as pd
+from create_segments import create_segments
 
 
 def parse_labelstudio(data):
@@ -45,7 +43,7 @@ def parse_labelstudio(data):
                     label = item_4
                     list_from_json.append({
                         "ls_filename": filename,
-                        "ls_rel_start": ls_rel_start, 
+                        "ls_rel_start": ls_rel_start,
                         "ls_rel_end": ls_rel_end,
                         "label": label})
 
@@ -54,7 +52,7 @@ def parse_labelstudio(data):
     return ls_df
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
 
     PARSER = argparse.ArgumentParser(
         description='Input config path'
@@ -66,30 +64,32 @@ if __name__=="__main__":
     PARSER.add_argument('-class_list', type=str,
                         help='Path to class list.')
     PARSER.add_argument('-creation_metadata', type=str,
-                        help='Path to metadata file from expand_birdnet_detectiomns.py')
+                        help=('Path to metadata file from '
+                              'expand_birdnet_detections.py'))
     ARGS = PARSER.parse_args()
-    config_file = ARGS.config
 
-    with open(ARGS.exported_labels, "r") as file:
-        data = json.load(file)
+    with open(ARGS.exported_labels, "r", encoding="utf-8") as file:
+        labels_data = json.load(file)
     out_dir = ARGS.output_dir
 
     # comma separated list of classes
-    class_list  = ARGS.class_list
+    class_list = ARGS.class_list
     output_metadata_path = os.path.join(out_dir, "metadata.csv")
     os.makedirs(out_dir, exist_ok=True)
 
-    ls_df = parse_labelstudio(data)
+    labels_df = parse_labelstudio(labels_data)
 
-    with open(ARGS.creation_metadata, "r") as meta:
+    with open(ARGS.creation_metadata, "r", encoding="utf-8") as meta:
         metadata = pd.read_csv(meta)
-    merged_data = pd.merge(ls_df, metadata, on="ls_filename")
+    merged_data = pd.merge(labels_df, metadata, on="ls_filename")
 
-    merged_data["original_start_s"] = (merged_data["offset"].astype(float) / 1000 + merged_data["ls_rel_start"].astype(float))
-    merged_data["label_duration"] = (merged_data["ls_rel_end"] - merged_data["ls_rel_start"])
+    merged_data["original_start_s"] = (
+        merged_data["offset"].astype(float) / 1000
+        + merged_data["ls_rel_start"].astype(float))
+    merged_data["label_duration"] = (
+        merged_data["ls_rel_end"] - merged_data["ls_rel_start"])
     # check for clips longer than 3s first, s we can use expand_window as-is
     segments_to_add = []
-
 
     for _, row in merged_data.iterrows():
         start = row["original_start_s"]
@@ -102,12 +102,12 @@ if __name__=="__main__":
                 "OFFSET": start,
                 "DURATION": duration})
         else:
-            num_segments = math.ceil(duration /3)
+            num_segments = math.ceil(duration / 3)
             total_segment_duration = num_segments * 3
             extra = total_segment_duration - duration
             first_segment_start = start - (extra / 2)
             for segment_num in range(num_segments):
-                segment_start = (first_segment_start + segment_num * 3)
+                segment_start = first_segment_start + segment_num * 3
                 segments_to_add.append({
                     "original_file_path": row["original_file_path"],
                     "MANUAL ID*": row["label"],
