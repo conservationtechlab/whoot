@@ -32,6 +32,7 @@ import yaml
 from k_fold_split_copy import solve
 
 
+# pylint: disable-next=too-many-locals
 def create_strat_folds(df, class_map, site_ids=None):
     """Create grouped stratified k-folds.
 
