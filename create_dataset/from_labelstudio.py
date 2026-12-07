@@ -51,18 +51,32 @@ def parse_labelstudio(data):
 
 if __name__=="__main__":
 
-    with open("/path/to/ls_labels.json", "r") as file:
+    PARSER = argparse.ArgumentParser(
+        description='Input config path'
+    )
+    PARSER.add_argument('-exported_labels', type=str,
+                        help='JSON exported from LabelStudio.')
+    PARSER.add_argument('-output_dir', type=str,
+                        help='Path to desired output directory.')
+    PARSER.add_argument('-class_list', type=str,
+                        help='Path to class list.')
+    PARSER.add_argument('-creation_metadata', type=str,
+                        help='Path to metadata file from expand_birdnet_detectiomns.py')
+    ARGS = PARSER.parse_args()
+    config_file = ARGS.config
+
+    with open(ARGS.exported_labels, "r") as file:
         data = json.load(file)
-    out_dir = "/path/to/output/folder"
+    out_dir = ARGS.output_dir
 
     # comma separated list of classes
-    class_list  = "/path/to/class_list.txt"
+    class_list  = ARGS.class_list
     output_metadata_path = os.path.join(out_dir, "metadata.csv")
     os.makedirs(out_dir, exist_ok=True)
 
     ls_df = parse_labelstudio(data)
 
-    with open("/path/to/expanded/birdnet/metadata.csv", "r") as meta:
+    with open(ARGS.creation_metadata, "r") as meta:
         metadata = pd.read_csv(meta)
     merged_data = pd.merge(ls_df, metadata, on="ls_filename")
 
