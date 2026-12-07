@@ -1,6 +1,8 @@
 """Functions to create segments of detections of interest from wavs.
 
 Functions get called in create_dataset.py.
+
+This script was linted with help from Claude Opus 5.5
 """
 import os
 import uuid
@@ -30,6 +32,7 @@ def get_paths(home_dir):
     return wavs_file_paths
 
 
+# pylint: disable-next=too-many-locals
 def create_segments(wav, filtered_labels, config):
     """Create the labeled segments.
 
@@ -70,7 +73,8 @@ def create_segments(wav, filtered_labels, config):
         audio = AudioSegment.from_wav(wav)
     except exceptions.CouldntDecodeError:
         print(f"Couldn't decode: {wav}, moving to next file")
-    filtered_labels[config["label_column"]] = filtered_labels[config["label_column"]]
+    filtered_labels[config["label_column"]] = (
+        filtered_labels[config["label_column"]])
     print(filtered_labels)
     df_row = 0
     for _, row in filtered_labels.iterrows():
@@ -81,11 +85,12 @@ def create_segments(wav, filtered_labels, config):
                 start_time = start_time * 1000
                 end_time = end_time * 1000
                 rel_start = None
-                if config["we"] == True:
-                    segment, rel_start = expand_window(audio,
-                                                       start_time,
-                                                       end_time,
-                                                       randomize=config["randomize"])
+                if config["we"] is True:
+                    segment, rel_start = expand_window(
+                        audio,
+                        start_time,
+                        end_time,
+                        randomize=config["randomize"])
                 else:
                     segment = audio[start_time:end_time]
                 segment_id = uuid.uuid4()
@@ -96,7 +101,8 @@ def create_segments(wav, filtered_labels, config):
                                            call_type,
                                            segment_path,
                                            wav,
-                                           float(row[config["duration_column"]]),
+                                           float(row[
+                                               config["duration_column"]]),
                                            start_time,
                                            rel_start]
                 df_row += 1
@@ -105,6 +111,7 @@ def create_segments(wav, filtered_labels, config):
     return output_rows
 
 
+# pylint: disable-next=too-many-locals
 def create_noise_segments(wav, new_buow_rows, out_path):
     """Create 'no_buow' segments.
     Randomly select an equal number of 3s noise segments to
