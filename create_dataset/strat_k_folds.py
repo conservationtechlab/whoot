@@ -11,25 +11,33 @@ By default each original wav file ('original_path') is its own group.
 If a site list is given with -sites, detections are instead grouped by
 the site ID found in their original file path.
 
+The class map is a YAML file of label name to int, e.g.:
+    ALARM: 0
+    Alarm: 0
+    COOCOO: 1
+
 Usage:
-    python3 strat_k_folds.py /path/to/metadata.csv
-    python3 strat_k_folds.py /path/to/metadata.csv -sites /path/to/sites.txt
+    python3 strat_k_folds.py /path/to/metadata.csv /path/to/class_map.yaml
+    python3 strat_k_folds.py /path/to/metadata.csv /path/to/class_map.yaml \
+        -sites /path/to/sites.txt
 
 This script was edited with assistance from Claude Opus 5.5
 """
 import argparse
 import pandas as pd
 import numpy as np
+import yaml
 
 
 from k_fold_split_copy import solve
 
 
-def create_strat_folds(df, site_ids=None):
+def create_strat_folds(df, class_map, site_ids=None):
     """Create grouped stratified k-folds.
 
     Args:
         df (pd.Dataframe): The metadata csv from when the dataset was created.
+        class_map (dict): Label name to int, e.g. {'ALARM': 0, 'Alarm': 0}.
         site_ids (list, optional): Site names (found in original file path)
             to group by. If None, groups by 'original_path' instead.
 
@@ -37,7 +45,7 @@ def create_strat_folds(df, site_ids=None):
         pd.DataFrame: The same metadata but with labels as ints and a new fold
             column to denote the fold that segment is apart of.
     """
-    num_classes = 6
+    num_classes = max(class_map.values()) + 1
     group_column = 'original_path'
     if site_ids is not None:
         group_column = 'site_id'
@@ -47,12 +55,8 @@ def create_strat_folds(df, site_ids=None):
                     df.loc[index, 'site_id'] = site_id
     print(df.head)
     original_df = df
-    df['label'] = df['label'].replace('ALARM', 0)
-    df['label'] = df['label'].replace('COOCOO', 1)
-    df['label'] = df['label'].replace('TWITTER', 2)
-    df['label'] = df['label'].replace('CLUCK', 3)
-    df['label'] = df['label'].replace('RASP', 4)
-    df['label'] = df['label'].replace('no_buow', 5)
+    for class_name, class_int in class_map.items():
+        df['label'] = df['label'].replace(class_name, class_int)
     # group is the subset of the index which is the wav file (or site)
     # they all come from
     grouped = df.groupby(group_column)
@@ -87,20 +91,23 @@ def create_strat_folds(df, site_ids=None):
     return df_with_folds
 
 
-def main(meta, sites=None):
+def main(meta, class_map_path, sites=None):
     """Execute main script.
 
     Args:
         meta (str): Path to metadata csv from creating the dataset.
+        class_map_path (str): Path to YAML file of label name to int.
         sites (str, optional): Path to sites to group by. If None,
             groups by original file path.
     """
     df = pd.read_csv(meta, index_col=0)
+    with open(class_map_path, 'r', encoding='utf-8') as file:
+        class_map = yaml.safe_load(file)
     site_ids = None
     if sites is not None:
         with open(sites, 'r', encoding='utf-8') as file:
             site_ids = [line.strip() for line in file.readlines()]
-    df_with_folds = create_strat_folds(df, site_ids)
+    df_with_folds = create_strat_folds(df, class_map, site_ids)
     df_with_folds.to_csv("sam_test_5-fold_meta.csv")
 
 
@@ -110,8 +117,10 @@ if __name__ == "__main__":
         )
     parser.add_argument('meta', type=str,
                         help='Path to metadata csv')
+    parser.add_argument('class_map', type=str,
+                        help='Path to YAML file of label name to int')
     parser.add_argument('-sites', type=str, default=None,
                         help=('Optional path to site list. If given, groups '
                               'by site instead of original file path.'))
     args = parser.parse_args()
-    main(args.meta, args.sites)
+    main(args.meta, args.class_map, args.sites)
