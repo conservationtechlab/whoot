@@ -1,4 +1,9 @@
 """Take Label Studio strong labels and create a formatted dataset.
+
+Usage:
+
+    python3 from_labelstudio -exported_labels /path/.json -output_dir /path \
+        -class_list /path/.txt -creation_metadata /path/.csv
 """
 import argparse
 import random
