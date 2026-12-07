@@ -13,13 +13,13 @@ import ntpath
 from pathlib import Path
 
 
+# pylint: disable-next=unused-argument
 def custom_filter(wav, labels):
     """Create your own custom filter that ensures the
     resulting dataframe contains labels that are associated with
     the given wav file of interest.
     """
     print("Custom filter is not defined, please edit filter_labels.py")
-    pass
 
 
 def default_filter(wav, labels, filepath):
