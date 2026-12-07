@@ -1,17 +1,24 @@
 """Create dataset of burrowing owl vocalizations and noise.
 
 This script will parse through 2017 and 2018 human labeled
-burrowing owl data. It will create a folder with segments of
+burrowing owl data.
+
+It is also capable of parsing other data, but a custom filter
+may need to be created in whoot/filter_labels.py
+
+It will create a folder with segments of
 labeled detections, and an equal number of noise samples from
 the same wav files. It will create a CSV with metadata associated
 with the segments. The metadata will include the UUID of the segment,
 the label, the original filepath of the original wav the segment came
 from, the path to the segment, and the start and end time of the
-labeled detection relative to the original wav file. The labeled
-segments will be the duration of the label, and the duration of the
-noise will be fixed and consistent. Adding -we (window expansion)
-parameter will expand the window to a default 3s for detections,
-evenly expanding on both sides around the sample. -randomize
+labeled detection relative to the original wav file.
+
+The labeled segments will be the duration of the label,
+and the duration of the noise will be fixed and consistent.
+Adding -we (window expansion) parameter will expand the
+window to a default 3s for detections, evenly expanding
+on both sides around the sample. -randomize
 parameter will randomly add window expansion to the default 3s
 but the detection can be anywhere within those 3s.
 
