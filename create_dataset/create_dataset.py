@@ -59,9 +59,11 @@ def create_dataset(config):
     for wav in wav_file_paths:
         # check which label format to select parsing method
         # create dataframe of only the labels that correspond to the wav
-        if config["default_filter"] == True:
+        if config["default_filter"] is True:
             filtered_labels = default_filter(wav, labels, config["filepath"])
-        elif config["default_filter"] == False:
+        elif config["default_filter"] is False:
+            # custom_filter is a user-defined stub in filter_labels.py
+            # pylint: disable-next=assignment-from-no-return
             filtered_labels = custom_filter(wav,
                                             labels)
         # output the labeled segments and return the dataframe of annotations
