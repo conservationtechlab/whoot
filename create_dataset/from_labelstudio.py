@@ -22,7 +22,8 @@ def parse_labelstudio(data):
         data (json): JSON export from labelstudio for a project.
     Returns:
         pd.DataFrame: A dataframe of all relevant labels. Ignores
-            clips that are unlabeled or labeled only with a 'choice'
+            clips that are unlabeled. Clips with a 'choice' become one
+            "noise" row with an empty end, filled in from the metadata.
     """
 
     list_from_json = []
@@ -32,8 +33,17 @@ def parse_labelstudio(data):
         filename = Path(filename).name
 
         for item_2 in item_1['annotations']:
+            # a 'choice' marks the whole clip as noise, ignoring any labels
+            if any(item_3['type'] == 'choices' for item_3 in item_2['result']):
+                list_from_json.append({
+                    "ls_filename": filename,
+                    "ls_rel_start": 0,
+                    "ls_rel_end": float("nan"),
+                    "label": "noise"})
+                continue
+
             for item_3 in item_2['result']:
-                # skips files only labeled with 'choice'
+                # skips anything that is not a start/stop label
                 if item_3['type'] != 'labels':
                     continue
                 ls_rel_start = item_3['value']['start']
@@ -82,6 +92,9 @@ if __name__ == "__main__":
     with open(ARGS.creation_metadata, "r", encoding="utf-8") as meta:
         metadata = pd.read_csv(meta)
     merged_data = pd.merge(labels_df, metadata, on="ls_filename")
+    # noise rows span the whole clip (metadata duration is in ms, like offset)
+    merged_data["ls_rel_end"] = merged_data["ls_rel_end"].fillna(
+        merged_data["duration"].astype(float) / 1000)
 
     merged_data["original_start_s"] = (
         merged_data["offset"].astype(float) / 1000
